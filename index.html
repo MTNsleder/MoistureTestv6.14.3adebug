@@ -1,0 +1,50 @@
+<!doctype html><html lang=en><head>
+<meta charset=utf-8><title>Moisture Test (Owner Debug v6.14.3a)</title>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<style>
+body{font-family:sans-serif;margin:0;padding:1em;background:#f5f5f5}
+h1{font-size:18px}
+fieldset{margin:1em 0;padding:1em;background:#fff;border:1px solid #ccc;border-radius:8px}
+pre{background:#eee;padding:0.5em;white-space:pre-wrap;font-size:12px}
+button{margin:0.25em 0;padding:0.5em 1em}
+label input{width:100%}
+</style></head><body>
+<h1>Moisture Test Owner Debug v6.14.3a</h1>
+
+<fieldset><legend>Team Sync</legend>
+<label>Farm ID <input id=farmId></label><br>
+<label>Endpoint URL (/exec) <input id=endpoint></label><br>
+<label>Secret (leave blank if none) <input id=secret></label><br>
+</fieldset>
+
+<fieldset><legend>Diagnostics</legend>
+<button id=testGet>Test GET (getBinsList)</button>
+<button id=testPost>Test POST (setBins)</button>
+<button id=testPush>Test PUSH sample</button>
+<pre id=out>(no output)</pre>
+</fieldset>
+
+<script>
+async function fetchText(url,opts){try{const r=await fetch(url,opts);return await r.text()}catch(e){return String(e);}}
+function payload(){return {farmId:document.getElementById('farmId').value.trim(),secret:document.getElementById('secret').value.trim()}}
+
+document.getElementById('testGet').onclick=async()=>{
+ const p=payload();const u=document.getElementById('endpoint').value.trim();
+ const url=`${u}?action=getBinsList&farmId=${encodeURIComponent(p.farmId)}&secret=${encodeURIComponent(p.secret)}`;
+ const t=await fetchText(url); out.textContent=`URL:\n${url}\n\nResponse:\n${t}`;
+};
+document.getElementById('testPost').onclick=async()=>{
+ const p=payload();const u=document.getElementById('endpoint').value.trim();
+ const body={action:'setBins',farmId:p.farmId,secret:p.secret,bins:['Wet Bin 1','Wet Bin 2']};
+ // Use text/plain to avoid CORS preflight on Apps Script
+ const t=await fetchText(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+ out.textContent=`POST to ${u}\nPayload:\n${JSON.stringify(body,null,2)}\n\nResponse:\n${t}`;
+};
+document.getElementById('testPush').onclick=async()=>{
+ const p=payload();const u=document.getElementById('endpoint').value.trim();
+ const body={action:'addSample',farmId:p.farmId,secret:p.secret,bin:'Wet Bin 1',sample:{corrected:13.2,bushels:123}};
+ const t=await fetchText(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+ out.textContent=`POST to ${u}\nPayload:\n${JSON.stringify(body,null,2)}\n\nResponse:\n${t}`;
+};
+</script>
+</body></html>
